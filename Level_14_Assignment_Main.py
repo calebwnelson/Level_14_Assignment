@@ -1,16 +1,21 @@
+# Author: Caleb Nelson
+# Hockey Team Statistics Scraper
+
 import requests
 import pandas as pd
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
-
 from Team_Season_Class import TeamSeason
 
+# Initialize the URL and page number
 next_url = "https://www.scrapethissite.com/pages/forms/"
 
 page_number = 1
 
+# Initialize an empty list to store the team-season objects
 teams = []
 
+# Loop through the pages until there are no more pages to scrape
 while next_url is not None:
     print(f"Scraping page {page_number}...")
     current_url = next_url
@@ -19,6 +24,7 @@ while next_url is not None:
     soup = BeautifulSoup(response.text, "html.parser")
     team_facts = soup.select("tr.team")
 
+    # Create TeamSeason objects for each team-season record and add them to the list
     for team in team_facts:
         team_name = team.select_one("td.name").get_text(strip=True)
         year = team.select_one("td.year").get_text(strip=True)
@@ -31,26 +37,32 @@ while next_url is not None:
         team_season = TeamSeason(team_name, year, wins, losses, ot_losses, win_pct, goals_for, goals_against)
         teams.append(team_season)
 
+    # Find the link to the next page
     next_link = None
     for link in soup.select(".pagination a[href]"):
         if link.get_text(strip=True) == str(page_number + 1):
             next_link = link
             break
-
+    
+    # Update the next_url for the next iteration of the loop
     if next_link is None:
         next_url = None
     else:
         next_url = urljoin(current_url, next_link["href"])
         page_number += 1
 
+# Create a list of dictionaries from the team-season objects
 team_data = []
 
+# Convert the team-season objects to dictionaries and add them to the list
 for team in teams:
     team_data.append(team.to_dictionary())
 
+# Create a Pandas DataFrame from the list of dictionaries and save it to a CSV file
 team_df = pd.DataFrame(team_data)
 team_df.to_csv("hockey_team_statistics.csv", index=False)
 
+# Display a brief summary of the collected data
 print("Team-Season Summary")
 print(f"Records collected: {len(teams)}")
 
@@ -76,49 +88,3 @@ if teams:
         f"({greatest_goal_differential.year}) "
         f"with a differential of {greatest_goal_differential.calc_goal_dif():+d}"
     )
-
-'''Level # 14 Assignment
-IS 303 – Hilton
-Imagine that someone has asked you to build a report showing how hockey teams have
-performed over time. Create a Python program that collects historical hockey team statistics from
-the following practice website:
-https://www.scrapethissite.com/pages/forms/
-The website contains hockey team statistics from multiple seasons and across multiple pages.
-Your program should collect the information, create objects to represent the team-season records,
-and produce a CSV report.
-Create and use a TeamSeason class. Each object should represent one team during one season.
-Your class should store information such as:
-• Team name
-• Year
-• Wins
-• Losses
-• Overtime losses
-• Win percentage
-• Goals for
-• Goals against
-The class should also include methods that allow the program to:
-• Calculate the team’s goal differential.
-• Determine whether the team had a winning record.
-• Convert the object into a dictionary for use with Pandas.
-Your program should:
-• Download the website using Python.
-• Use Beautiful Soup to locate the statistics table.
-• Continue through the available pages.
-• Create one TeamSeason object for each team-season record.
-• Store the objects in a list.
-• Use the object methods as part of the program’s summary.
-• Convert the objects into dictionaries.
-• Create a Pandas DataFrame.
-• Save the results to hockey_team_statistics.csv.
-
-After collecting the information, display a brief summary that includes:
-• The number of records collected.
-• The number of team-seasons with winning records.
-• The team-season with the most wins.
-• The team-season with the highest win percentage.
-• The team-season with the greatest goal differential.
-Use the web-scraping techniques demonstrated in class, including requests, Beautiful Soup,
-loops, functions, and pagination.
-Submit:
-• Your Python files.
-• Your generated hockey_team_statistics.csv file.'''
